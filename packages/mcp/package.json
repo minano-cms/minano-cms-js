@@ -1,0 +1,41 @@
+{
+  "name": "@minano-cms/mcp",
+  "version": "0.1.0",
+  "description": "みんなのCMS の MCP サーバー。Claude Code や Codex からエントリの作成・更新・予約公開、メディアのアップロードができます",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minano-cms/minano-cms-js.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://minano-cms.net",
+  "keywords": ["minano-cms", "headless-cms", "mcp", "model-context-protocol", "claude-code", "codex"],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "minano-cms-mcp": "./dist/index.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepublishOnly": "pnpm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@minano-cms/sdk": "workspace:*",
+    "@types/node": "^24.13.2",
+    "esbuild": "^0.28.0",
+    "typescript": "^5.5.4",
+    "vitest": "^4.1.10"
+  }
+}
