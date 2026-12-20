@@ -1,6 +1,6 @@
 {
   "name": "@minano-cms/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "みんなのCMS の MCP サーバー。Claude Code や Codex からエントリの作成・更新・予約公開、メディアのアップロードができます",
   "license": "MIT",
   "type": "module",

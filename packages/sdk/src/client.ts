@@ -3,6 +3,7 @@ import type {
   GetListDetailParams,
   GetListParams,
   MinanoCmsEntry,
+  MinanoCmsFieldGroups,
   MinanoCmsFormatQueries,
   MinanoCmsListQueries,
   MinanoCmsListResponse,
@@ -28,12 +29,18 @@ export interface CreateClientParams {
 }
 
 export interface MinanoCmsClient {
-  getList<T = Record<string, unknown>>(params: GetListParams): Promise<MinanoCmsListResponse<T>>;
-  getListDetail<T = Record<string, unknown>>(
+  getList<T = Record<string, unknown>, G = MinanoCmsFieldGroups>(
+    params: GetListParams,
+  ): Promise<MinanoCmsListResponse<T, G>>;
+  getListDetail<T = Record<string, unknown>, G = MinanoCmsFieldGroups>(
     params: GetListDetailParams,
-  ): Promise<MinanoCmsEntry<T>>;
-  get<T = Record<string, unknown>>(params: GetListParams): Promise<MinanoCmsListResponse<T>>;
-  get<T = Record<string, unknown>>(params: GetListDetailParams): Promise<MinanoCmsEntry<T>>;
+  ): Promise<MinanoCmsEntry<T, G>>;
+  get<T = Record<string, unknown>, G = MinanoCmsFieldGroups>(
+    params: GetListParams,
+  ): Promise<MinanoCmsListResponse<T, G>>;
+  get<T = Record<string, unknown>, G = MinanoCmsFieldGroups>(
+    params: GetListDetailParams,
+  ): Promise<MinanoCmsEntry<T, G>>;
   /**
    * Sends a form submission (POST /api/v1/forms/:slug/submissions). No API key is used; the server
    * checks the request's `Origin` against the form's allowed domains, so call it from a page on one of them.
@@ -57,12 +64,15 @@ export function createClient(params: CreateClientParams): MinanoCmsClient {
   function buildUrl(path: string, queries?: MinanoCmsListQueries | MinanoCmsFormatQueries): URL {
     const url = new URL(`${baseUrl}/api/v1${path}`);
     if (!queries) return url;
-    const { formats, ...rest } = queries as MinanoCmsListQueries;
+    const { formats, in: references, ...rest } = queries as MinanoCmsListQueries;
     for (const [key, value] of Object.entries(rest) as Array<[string, string | number | undefined]>) {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
     for (const [field, format] of Object.entries(formats ?? {})) {
       url.searchParams.set(`${field}[fmt]`, format);
+    }
+    for (const [field, itemIds] of Object.entries(references ?? {})) {
+      url.searchParams.set(`${field}[in]`, itemIds.join(','));
     }
     return url;
   }
@@ -80,33 +90,33 @@ export function createClient(params: CreateClientParams): MinanoCmsClient {
     return request<T>(url, { headers: { 'X-API-KEY': apiKey } });
   }
 
-  async function getList<T>(getListParams: GetListParams): Promise<MinanoCmsListResponse<T>> {
+  async function getList<T, G>(getListParams: GetListParams): Promise<MinanoCmsListResponse<T, G>> {
     const { endpoint, queries } = getListParams;
     const url = buildUrl(`/${encodeURIComponent(endpoint)}`, queries);
-    return requestWithKey<MinanoCmsListResponse<T>>(url);
+    return requestWithKey<MinanoCmsListResponse<T, G>>(url);
   }
 
-  async function getListDetail<T>(
+  async function getListDetail<T, G>(
     getListDetailParams: GetListDetailParams,
-  ): Promise<MinanoCmsEntry<T>> {
+  ): Promise<MinanoCmsEntry<T, G>> {
     const { endpoint, slug, queries } = getListDetailParams;
     const url = buildUrl(`/${encodeURIComponent(endpoint)}/${encodeURIComponent(slug)}`, queries);
-    return requestWithKey<MinanoCmsEntry<T>>(url);
+    return requestWithKey<MinanoCmsEntry<T, G>>(url);
   }
 
-  function get<T = Record<string, unknown>>(
+  function get<T = Record<string, unknown>, G = MinanoCmsFieldGroups>(
     getParams: GetListParams,
-  ): Promise<MinanoCmsListResponse<T>>;
-  function get<T = Record<string, unknown>>(
+  ): Promise<MinanoCmsListResponse<T, G>>;
+  function get<T = Record<string, unknown>, G = MinanoCmsFieldGroups>(
     getParams: GetListDetailParams,
-  ): Promise<MinanoCmsEntry<T>>;
-  function get<T>(
+  ): Promise<MinanoCmsEntry<T, G>>;
+  function get<T, G>(
     getParams: GetListParams | GetListDetailParams,
-  ): Promise<MinanoCmsListResponse<T> | MinanoCmsEntry<T>> {
+  ): Promise<MinanoCmsListResponse<T, G> | MinanoCmsEntry<T, G>> {
     if ('slug' in getParams) {
-      return getListDetail<T>(getParams);
+      return getListDetail<T, G>(getParams);
     }
-    return getList<T>(getParams);
+    return getList<T, G>(getParams);
   }
 
   async function submitForm({ slug, data, honeypot }: SubmitFormParams): Promise<SubmitFormResponse> {

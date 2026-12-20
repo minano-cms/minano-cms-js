@@ -96,6 +96,19 @@ describe('createAdminClient', () => {
     expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/v1/content-types/blog/entries/01J/publish');
   });
 
+  it('publish sends publishedAt as ISO 8601 and keeps strings as given', async () => {
+    const { client, fetchMock } = setup();
+    fetchMock.mockImplementation(async () => jsonResponse({ id: '01J' }));
+
+    await client.entries.publish('blog', '01J', { publishedAt: new Date('2019-02-28T01:26:51+09:00') });
+    await client.entries.publish('blog', '01J', { publishedAt: '2019-02-28T01:26:51+09:00' });
+
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string))).toEqual([
+      { publishedAt: '2019-02-27T16:26:51.000Z' },
+      { publishedAt: '2019-02-28T01:26:51+09:00' },
+    ]);
+  });
+
   it('delete resolves to undefined on 204', async () => {
     const { client, call } = setup(new Response(null, { status: 204 }));
 

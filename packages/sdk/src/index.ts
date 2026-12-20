@@ -6,6 +6,8 @@ export type {
   GetListParams,
   MinanoCmsEntry,
   MinanoCmsFieldFormat,
+  MinanoCmsFieldGroupItem,
+  MinanoCmsFieldGroups,
   MinanoCmsFormatQueries,
   MinanoCmsListQueries,
   MinanoCmsListResponse,

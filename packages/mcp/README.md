@@ -46,7 +46,7 @@ env_vars = ["MINANO_CMS_API_KEY"]
 | `create_entry` | 下書きの作成 |
 | `update_entry` | 直接の更新(公開中でもすぐ変わる) |
 | `save_entry_draft` | 公開中のエントリに未公開の変更を保存 |
-| `publish_entry` | 公開・予約公開(`scheduledAt` は ISO 8601。例: `2026-12-01T17:00:00+09:00`) |
+| `publish_entry` | 公開・予約公開(`scheduledAt` は ISO 8601。例: `2026-12-01T17:00:00+09:00`)。`publishedAt` で過去の公開日時を指定できる |
 | `unpublish_entry` | 下書きに戻す(予約の取り消しも) |
 | `list_media` / `upload_media` | メディアの一覧 / ローカルのファイルのアップロード |
 

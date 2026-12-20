@@ -120,6 +120,16 @@ describe('createClient', () => {
     expect(detailUrl.searchParams.get('note[fmt]')).toBe('text');
   });
 
+  it('sends in as {field}[in] with comma-separated ids', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({ items: [], total: 0 }));
+    const client = createClient({ serviceDomain: 'acme', apiKey: 'pk_test', fetch: fetchMock });
+    await client.getList({ endpoint: 'posts', queries: { in: { categories: ['a', 'b'], author: ['c'] } } });
+    const url = fetchMock.mock.calls[0]?.[0] as URL;
+    expect(url.searchParams.get('categories[in]')).toBe('a,b');
+    expect(url.searchParams.get('author[in]')).toBe('c');
+    expect(url.searchParams.has('in')).toBe(false);
+  });
+
   it('encodes the endpoint and slug as path segments', async () => {
     const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({}));
     const client = createClient({ serviceDomain: 'acme', apiKey: 'pk_test', fetch: fetchMock });

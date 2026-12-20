@@ -12,4 +12,5 @@ export type {
   MinanoCmsFieldType,
   MinanoCmsListEntriesQuery,
   MinanoCmsListMediaQuery,
+  MinanoCmsPublishOptions,
 } from './types.js';

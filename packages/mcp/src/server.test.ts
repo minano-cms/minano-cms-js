@@ -89,6 +89,19 @@ describe('minano-cms MCP server', () => {
     expect(JSON.parse(init.body as string)).toEqual({ scheduledAt: '2026-12-01T08:00:00.000Z' });
   });
 
+  it('publish_entry passes publishedAt through unchanged', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ ...entry, status: 'published' }));
+    const client = await connect(fetchMock);
+
+    await client.callTool({
+      name: 'publish_entry',
+      arguments: { type: 'articles', id: '01J', publishedAt: '2019-02-28T01:26:51+09:00' },
+    });
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ publishedAt: '2019-02-28T01:26:51+09:00' });
+  });
+
   it('publish_entry rejects an invalid date without calling the API', async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const client = await connect(fetchMock);

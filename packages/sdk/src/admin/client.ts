@@ -6,6 +6,7 @@ import type {
   MinanoCmsContentType,
   MinanoCmsListEntriesQuery,
   MinanoCmsListMediaQuery,
+  MinanoCmsPublishOptions,
 } from './types.js';
 
 export const DEFAULT_ADMIN_API_URL = 'https://api.minano-cms.net';
@@ -55,11 +56,14 @@ export interface MinanoCmsAdminClient {
       body: { slug: string; data: Record<string, unknown> },
     ): Promise<MinanoCmsAdminEntry<T>>;
     discardDraft<T = Record<string, unknown>>(type: string, id: string): Promise<MinanoCmsAdminEntry<T>>;
-    /** Publishes now, or schedules when `scheduledAt` is given (at least 1 minute and at most 1 year ahead). */
+    /**
+     * Publishes now, or schedules when `scheduledAt` is given (at least 1 minute and at most 1 year ahead).
+     * `publishedAt` publishes now with that publish time (past dates only).
+     */
     publish<T = Record<string, unknown>>(
       type: string,
       id: string,
-      options?: { scheduledAt?: Date | string },
+      options?: MinanoCmsPublishOptions,
     ): Promise<MinanoCmsAdminEntry<T>>;
     /** Back to draft (also cancels a schedule). */
     unpublish<T = Record<string, unknown>>(type: string, id: string): Promise<MinanoCmsAdminEntry<T>>;
@@ -135,11 +139,11 @@ export function createAdminClient(params: CreateAdminClientParams): MinanoCmsAdm
       saveDraft: (type, id, body) => request('PUT', entry(type, id, 'draft'), { json: body }),
       discardDraft: (type, id) => request('DELETE', entry(type, id, 'draft')),
       publish: (type, id, options) => {
-        const scheduledAt = options?.scheduledAt;
-        const json =
-          scheduledAt === undefined
-            ? {}
-            : { scheduledAt: scheduledAt instanceof Date ? scheduledAt.toISOString() : scheduledAt };
+        const toIso = (value: Date | string) => (value instanceof Date ? value.toISOString() : value);
+        const json = {
+          ...(options?.scheduledAt === undefined ? {} : { scheduledAt: toIso(options.scheduledAt) }),
+          ...(options?.publishedAt === undefined ? {} : { publishedAt: toIso(options.publishedAt) }),
+        };
         return request('POST', entry(type, id, 'publish'), { json });
       },
       unpublish: (type, id) => request('POST', entry(type, id, 'unpublish'), { json: {} }),

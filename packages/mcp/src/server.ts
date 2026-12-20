@@ -16,7 +16,7 @@ const typeArg = z.string().min(1).describe('コンテンツタイプのスラグ
 const idArg = z.string().min(1).describe('エントリのID');
 const dataArg = z
   .record(z.string(), z.unknown())
-  .describe('フィールドのキーごとの値。image / file フィールドにはメディアIDを入れる');
+  .describe('フィールドのキーごとの値。image / file フィールドにはメディアIDを、field_group フィールドにはフィールドグループのアイテムIDを、field_group_list フィールドにはアイテムIDの配列(順序を保つ。先頭が主)を入れる');
 
 function ok(value: unknown): CallToolResult {
   return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] };
@@ -203,23 +203,28 @@ export function createServer(client: MinanoCmsAdminClient): McpServer {
     {
       title: 'エントリの公開・予約公開',
       description:
-        'scheduledAt を省くとすぐに公開し、指定すると予約公開します(1分後〜1年以内、ISO 8601。例: 2026-12-01T17:00:00+09:00)。予約済みのエントリにもう一度呼ぶと予約時刻を変えられます。未公開の変更があれば取り込んでから公開します。',
+        'scheduledAt を省くとすぐに公開し、指定すると予約公開します(1分後〜1年以内、ISO 8601。例: 2026-12-01T17:00:00+09:00)。予約済みのエントリにもう一度呼ぶと予約時刻を変えられます。過去の記事を移すときは publishedAt に元の公開日時を渡すと、その日時で公開します(公開中のエントリでは公開日時を変えます。scheduledAt とは同時に指定できません)。未公開の変更があれば取り込んでから公開します。',
       inputSchema: {
         type: typeArg,
         id: idArg,
         scheduledAt: z.string().optional().describe('予約公開の日時(ISO 8601)'),
+        publishedAt: z
+          .string()
+          .optional()
+          .describe('公開日時として記録する過去の日時(ISO 8601、タイムゾーン付き)。指定が無ければ公開した時刻'),
       },
     },
-    ({ type, id, scheduledAt }) =>
+    ({ type, id, scheduledAt, publishedAt }) =>
       run(async () => {
         if (scheduledAt !== undefined && Number.isNaN(Date.parse(scheduledAt))) {
           throw new Error(`scheduledAt is not a valid ISO 8601 date: ${scheduledAt}`);
         }
-        const entry = await client.entries.publish(
-          type,
-          id,
-          scheduledAt === undefined ? {} : { scheduledAt: new Date(scheduledAt) },
-        );
+        // publishedAt はそのまま送り、タイムゾーンの有無を含めてサーバーに検証させる
+        // (Date にすると、タイムゾーンの無い日時がこのマシンの時刻として解釈されてしまう)。
+        const entry = await client.entries.publish(type, id, {
+          ...(scheduledAt === undefined ? {} : { scheduledAt: new Date(scheduledAt) }),
+          ...(publishedAt === undefined ? {} : { publishedAt }),
+        });
         return summarizeEntry(entry);
       }),
   );

@@ -1,6 +1,6 @@
 {
   "name": "@minano-cms/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "みんなのCMS の JavaScript SDK(公開APIの取得・フォーム送信と、シークレットキーで使う管理API)",
   "license": "MIT",
   "type": "module",

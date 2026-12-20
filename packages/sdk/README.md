@@ -49,10 +49,21 @@ const article = await client.getListDetail<Blog>({
   slug: 'hello-world',
   queries: { formats: { body: 'html' } },
 });
+
+// フィールドグループのアイテムで絞り込む(`?categories[in]=ID,ID`)。一覧だけで指定できる
+const news = await client.getList<Blog>({
+  endpoint: 'blog',
+  queries: { in: { categories: [newsItemId, eventItemId] } },
+});
 ```
+
+`html` で受け取った本文の `<img>` には、みんなのCMS のメディアの画像なら `width` / `height` が付く(外部の画像や、寸法が分からない画像には付かない)。
+CSS で `max-width: 100%` を指定しているときは、縦横比が崩れないように `height: auto` も指定する。
 
 `limit` は 1〜100(省略時 20)、`offset` は 0 以上(省略時 0)、`order` は `-publishedAt`(新しい順、既定)か `publishedAt`。
 `formats` は markdown フィールドのキーごとに `html` か `text`(既定。Markdown 原文)。markdown 以外のフィールドは無視される。
+`in` は field_group / field_group_list フィールドのキーごとにアイテムIDの配列(どれかを含むエントリ。キーが複数ならすべてを満たすもの)。
+IDは合わせて50個まで。空の配列や、参照でないフィールドは `VALIDATION_ERROR` になる。
 
 ## フォームの送信
 
@@ -78,8 +89,20 @@ try {
 エントリの形は常に `{ id, slug, publishedAt, data, media, fieldGroups }`(`data` がコンテンツタイプのフィールド)。
 image フィールドの `data` の値は media ID なので、画像URLは `media.{フィールドキー}?.src` から取得する
 (未設定・削除済みの場合は `null`)。
+画像の寸法は `media.{フィールドキー}?.width` / `height`(px。SVG や測れなかった画像は `null`)。
 フィールドグループのフィールドの `data` の値はアイテムIDなので、中身は `fieldGroups.{フィールドキー}?.data`、
 アイテム内の画像URLは `fieldGroups.{フィールドキー}?.media.{アイテムのフィールドキー}?.src` から取得する。
+複数選べるフィールドグループ(field_group_list)では、`data` はアイテムIDの配列、`fieldGroups` は同じ順序の中身の配列になる(未設定はどちらも `[]`)。
+参照しているアイテムが削除されると、どちらの配列からも除かれる(1件だけの field_group では `fieldGroups` が `null` になる)。データが壊れたわけではなく、
+エントリに保存されたIDは残っているので、管理API(`admin.entries.get`)と管理画面で確かめられる。
+型は2つ目の型引数で指定する。
+
+```ts
+import type { MinanoCmsFieldGroupItem } from '@minano-cms/sdk';
+
+const { items } = await client.getList<Blog, { categories: MinanoCmsFieldGroupItem[] }>({ endpoint: 'blog' });
+const mainCategory = items[0]?.fieldGroups.categories[0]?.data.name;
+```
 
 ## オプション
 
@@ -137,6 +160,9 @@ const entry = await admin.entries.create('blog', {
 
 // 予約公開する(すぐ公開するなら引数を省く)
 await admin.entries.publish('blog', entry.id, { scheduledAt: new Date('2026-12-01T17:00:00+09:00') });
+
+// 過去の記事を移すときは、元の公開日時を指定してすぐに公開する(公開中のエントリなら公開日時を変える)
+await admin.entries.publish('blog', oldEntry.id, { publishedAt: new Date('2019-02-28T01:26:51+09:00') });
 ```
 
 | メソッド | API |
@@ -147,7 +173,7 @@ await admin.entries.publish('blog', entry.id, { scheduledAt: new Date('2026-12-0
 | `entries.create(type, { slug?, data })` | 下書きの作成 |
 | `entries.update(type, id, { slug?, data? })` | 直接の更新(公開中でもすぐ変わる) |
 | `entries.saveDraft(type, id, { slug, data })` / `entries.discardDraft(type, id)` | 公開中のエントリに未公開の変更を保存 / 破棄 |
-| `entries.publish(type, id, { scheduledAt? })` | 公開・予約公開(予約は1分後〜1年以内) |
+| `entries.publish(type, id, { scheduledAt?, publishedAt? })` | 公開・予約公開(予約は1分後〜1年以内)。`publishedAt` は過去の公開日時を指定して公開する(`scheduledAt` とは同時に指定できない) |
 | `entries.unpublish(type, id)` | 下書きに戻す(予約の取り消しも) |
 | `entries.delete(type, id)` | 削除 |
 | `media.list(query?)` / `media.get(id)` | メディアの一覧・取得 |
